@@ -1,16 +1,19 @@
 import { Routes, Route, Form } from "react-router-dom";
+import React, { useEffect, useState } from "react";
 import Home from "./pages/Home";
+
 import Dashboard from "./pages/Dashboard";
-import ResultatsTrajets from "./pages/ResultatsTrajets";
 import About from "./pages/About";
 import Trajet from "./pages/Trajets"
 import Log from './components/log/Log'
 import DashboardChauffeur from './pages/DashboardChauffeur'
 import AdminDashboard from './pages/AdminDashboard'
-import React, { useEffect, useState } from "react";
-
-
-
+import Reservation from './pages/Reservation'
+import Driver from './pages/Driver'
+import User from './pages/Users'
+import MesReservations from './pages/Mes_Reservations'
+import TrajetDriver from './pages/TrajetDriver'
+import TableauBord from './pages/TableauBord'
 
 function App() {
 
@@ -34,11 +37,16 @@ function App() {
     <Routes>
        
       <Route path="/" element={<Home />} />
-      <Route path="/resultats-trajets" element={<ResultatsTrajets />} />
       <Route path="/about" element={<About />} />
       <Route path="/trajets" element={<Trajet />} />
       <Route path="/profil" element={<Log />} />
+      <Route path="/reservations" element={<Reservation />} />
       <Route path="/dashboard-chauffeur" element={<DashboardChauffeur />} />
+      <Route path="/drivers" element={<Driver/>} />
+      <Route path="/driver/trips" element={<TrajetDriver/>} />
+      <Route path="/users" element={<User/>} />
+      <Route path="/mes-reservations" element={<MesReservations/>} />
+      <Route path="/admin-dashboard" element={<TableauBord/>} />
       <Route
             path="/admin"
             element={<AdminDashboard trajets={trajets} setTrajets={setTrajets} />}

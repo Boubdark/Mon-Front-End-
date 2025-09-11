@@ -1,115 +1,231 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
+import { FaEdit, FaTrashAlt } from "react-icons/fa";
+import api from "../api";
+import SidebarAdmin from "../components/AdminSidebar";
+import Modal from "../components/TrajetModal";
 
-function AdminDashboard() {
+export default function AdminDashboard() {
   const [trajets, setTrajets] = useState([]);
+  const [chauffeurs, setChauffeurs] = useState([]);
+  const [showForm, setShowForm] = useState(false);
+  const [editingTrajet, setEditingTrajet] = useState(null);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
-  const [form, setForm] = useState({
-    depart: '',
-    arrivee: '',
-    date: '',
-    chauffeur: '',
-    placesTotal: 4
-  });
+  // Recherche, filtre et pagination
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all"); // all / full / available
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
-  const chauffeurs = ['Kader', 'Fatou', 'Mamadou'];
-
-  // Charger les trajets depuis localStorage au montage
+  // Charger les chauffeurs
   useEffect(() => {
-    const saved = localStorage.getItem("trajets");
-    if (saved) {
-      setTrajets(JSON.parse(saved));
-    }
+    const fetchDrivers = async () => {
+      try {
+        const res = await api.get("/users/drivers");
+        setChauffeurs(res.data);
+      } catch (err) {
+        console.error(err);
+        setError("Impossible de charger la liste des chauffeurs");
+      }
+    };
+    fetchDrivers();
   }, []);
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (!form.depart || !form.arrivee || !form.date || !form.chauffeur || !form.placesTotal) {
-      alert("Veuillez remplir tous les champs !");
-      return;
-    }
-
-    const nouveauTrajet = {
-      ...form,
-      placesReservees: 0,
-      passagers: []
+  // Charger les trajets
+  useEffect(() => {
+    const fetchTrajets = async () => {
+      try {
+        const res = await api.get("/trajets/all");
+        setTrajets(res.data);
+      } catch (err) {
+        console.error(err);
+        setError("Impossible de charger les trajets");
+      }
     };
+    fetchTrajets();
+  }, []);
 
-    const updatedTrajets = [...trajets, nouveauTrajet];
+  const handleCreateOrUpdate = async (formData) => {
+    setError("");
+    setMessage("");
+    try {
+      if (editingTrajet) {
+        const res = await api.put(`/trajets/${editingTrajet._id}`, formData);
+        setTrajets((prev) =>
+          prev.map((t) => (t._id === editingTrajet._id ? res.data : t))
+        );
+        setMessage("✅ Trajet modifié avec succès !");
+      } else {
+        const res = await api.post("/trajets", { ...formData, seatsReserved: 0 });
+        setTrajets((prev) => [...prev, res.data]);
+        setMessage("✅ Trajet créé avec succès !");
+      }
+      setShowForm(false);
+      setEditingTrajet(null);
+    } catch (err) {
+      console.error(err);
+      setError(err.response?.data?.message || "Erreur serveur");
+    }
+  };
 
-    // Mettre à jour l'état et le localStorage
-    setTrajets(updatedTrajets);
-    localStorage.setItem("trajets", JSON.stringify(updatedTrajets));
+  const handleDelete = async (id) => {
+    if (!window.confirm("Voulez-vous vraiment supprimer ce trajet ?")) return;
+    try {
+      await api.delete(`/trajets/${id}`);
+      setTrajets((prev) => prev.filter((t) => t._id !== id));
+      setMessage("✅ Trajet supprimé avec succès !");
+    } catch (err) {
+      setError("Erreur lors de la suppression du trajet");
+    }
+  };
 
-    setForm({ depart: '', arrivee: '', date: '', chauffeur: '', placesTotal: 4 });
-  }
+  // Filtrer et rechercher
+  const filteredTrajets = trajets
+    .filter((t) => {
+      const matchesSearch =
+        t.origin.toLowerCase().includes(search.toLowerCase()) ||
+        t.destination.toLowerCase().includes(search.toLowerCase()) ||
+        (t.driver?.nom?.toLowerCase().includes(search.toLowerCase()) ?? false);
+      if (filter === "full") return matchesSearch && t.seatsTotal === t.seatsReserved;
+      if (filter === "available") return matchesSearch && t.seatsTotal > t.seatsReserved;
+      return matchesSearch;
+    });
+
+  // Pagination
+  const totalPages = Math.ceil(filteredTrajets.length / itemsPerPage);
+  const displayedTrajets = filteredTrajets.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   return (
-    <div style={{ maxWidth: '900px', margin: '0 auto' }}>
-      <h1 style={{ textAlign: 'center', color: '#333', marginBottom: '30px' }}>Dashboard Admin</h1>
+    <div style={{ display: "flex", minHeight: "100vh", background: "#f5f6fa" }}>
+      <SidebarAdmin />
+      <div style={{ flex: 1, marginLeft: "260px", padding: "30px" }}>
+        <h1 style={{ textAlign: "center", color: "#2c3e50", marginBottom: "20px", fontSize: "28px", fontWeight: "600" }}>
+          Dashboard Admin
+        </h1>
 
-      {/* Formulaire création trajet */}
-      <div style={{
-        backgroundColor: '#fff',
-        padding: '25px',
-        borderRadius: '10px',
-        boxShadow: '0 4px 10px rgba(0,0,0,0.1)',
-        marginBottom: '40px'
-      }}>
-        <h2 style={{ marginBottom: '20px', color: '#555' }}>Créer un trajet</h2>
-        <form onSubmit={handleSubmit} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
-          <input type="text" name="depart" placeholder="Ville départ" value={form.depart} onChange={handleChange} style={{ padding: '12px', borderRadius: '6px', border: '1px solid #ccc', gridColumn: 'span 1' }} />
-          <input type="text" name="arrivee" placeholder="Ville arrivée" value={form.arrivee} onChange={handleChange} style={{ padding: '12px', borderRadius: '6px', border: '1px solid #ccc', gridColumn: 'span 1' }} />
-          <input type="date" name="date" value={form.date} onChange={handleChange} style={{ padding: '12px', borderRadius: '6px', border: '1px solid #ccc' }} />
-          <select name="chauffeur" value={form.chauffeur} onChange={handleChange} style={{ padding: '12px', borderRadius: '6px', border: '1px solid #ccc' }}>
-            <option value="">--Choisir un chauffeur--</option>
-            {chauffeurs.map((c, i) => <option key={i} value={c}>{c}</option>)}
+        {error && <Message text={error} type="error" />}
+        {message && <Message text={message} type="success" />}
+
+        {/* Recherche et filtre */}
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "20px", flexWrap: "wrap", gap: "10px" }}>
+          <input
+            type="text"
+            placeholder="Rechercher trajet, chauffeur..."
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
+            style={{ padding: "10px", borderRadius: "6px", border: "1px solid #ccc", flex: "1 1 200px" }}
+          />
+          <select value={filter} onChange={(e) => { setFilter(e.target.value); setCurrentPage(1); }} style={{ padding: "10px", borderRadius: "6px", border: "1px solid #ccc" }}>
+            <option value="all">Tous</option>
+            <option value="full">Complet</option>
+            <option value="available">Places disponibles</option>
           </select>
-          <input type="number" name="placesTotal" placeholder="Nombre de places" min="1" value={form.placesTotal} onChange={handleChange} style={{ padding: '12px', borderRadius: '6px', border: '1px solid #ccc' }} />
-          <button type="submit" style={{ padding: '12px', borderRadius: '6px', backgroundColor: '#FFD700', color: 'black', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}>Créer Trajet</button>
-        </form>
-      </div>
+          <button style={createBtnStyle} onClick={() => { setEditingTrajet(null); setShowForm(true); }}>
+            + Créer un trajet
+          </button>
+        </div>
 
-      {/* Liste des trajets */}
-      <div style={{
-        backgroundColor: '#fff',
-        padding: '25px',
-        borderRadius: '10px',
-        boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
-      }}>
-        <h2 style={{ marginBottom: '20px', color: '#555' }}>Trajets publiés</h2>
-
-        {trajets.length === 0 ? (
-          <p style={{ color: '#777', textAlign: 'center' }}>Aucun trajet publié pour le moment.</p>
-        ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead style={{ backgroundColor: '#007bff', color: '#fff' }}>
-              <tr>
-                <th style={{ padding: '12px', border: '1px solid #ddd' }}>Départ</th>
-                <th style={{ padding: '12px', border: '1px solid #ddd' }}>Arrivée</th>
-                <th style={{ padding: '12px', border: '1px solid #ddd' }}>Date</th>
-                <th style={{ padding: '12px', border: '1px solid #ddd' }}>Chauffeur</th>
-                <th style={{ padding: '12px', border: '1px solid #ddd' }}>Places restantes</th>
-              </tr>
-            </thead>
-            <tbody>
-              {trajets.map((t, i) => (
-                <tr key={i} style={{ backgroundColor: i % 2 === 0 ? '#f9f9f9' : '#fff' }}>
-                  <td style={{ padding: '12px', border: '1px solid #ddd' }}>{t.depart}</td>
-                  <td style={{ padding: '12px', border: '1px solid #ddd' }}>{t.arrivee}</td>
-                  <td style={{ padding: '12px', border: '1px solid #ddd' }}>{t.date}</td>
-                  <td style={{ padding: '12px', border: '1px solid #ddd' }}>{t.chauffeur}</td>
-                  <td style={{ padding: '12px', border: '1px solid #ddd' }}>{t.placesTotal - t.placesReservees}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {/* Modal formulaire */}
+        {showForm && (
+          <Modal
+            chauffeurs={chauffeurs}
+            onClose={() => { setShowForm(false); setEditingTrajet(null); }}
+            onCreate={handleCreateOrUpdate}
+            initialData={editingTrajet}
+          />
         )}
+
+        {/* Tableau des trajets */}
+        <div style={cardStyle}>
+          <h2 style={{ marginBottom: "20px", color: "#2c3e50" }}>Trajets publiés</h2>
+          {displayedTrajets.length === 0 ? (
+            <p style={{ color: "#777", textAlign: "center" }}>Aucun trajet trouvé.</p>
+          ) : (
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px" }}>
+              <thead>
+                <tr style={tableHeaderStyle}>
+                  <th style={thStyle}>Départ</th>
+                  <th style={thStyle}>Arrivée</th>
+                  <th style={thStyle}>Date</th>
+                  <th style={thStyle}>Chauffeur</th>
+                  <th style={thStyle}>Prix</th>
+                  <th style={thStyle}>Places totales</th>
+                  <th style={thStyle}>Places dispo</th>
+                  <th style={thStyle}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {displayedTrajets.map((t, i) => {
+                  const placesDisponibles = t.seatsTotal - t.seatsReserved;
+                  return (
+                    <tr key={t._id} style={{ backgroundColor: i % 2 === 0 ? "#f9f9f9" : "#fff" }}>
+                      <td style={tdStyle}>{t.origin}</td>
+                      <td style={tdStyle}>{t.destination}</td>
+                      <td style={tdStyle}>{new Date(t.date).toLocaleDateString()}</td>
+                      <td style={tdStyle}>{t.driver?.nom || "Inconnu"}</td>
+                      <td style={tdStyle}>{t.price} GNF</td>
+                      <td style={tdStyle}><Badge color="#2c3e50">{t.seatsTotal}</Badge></td>
+                      <td style={tdStyle}><Badge color={placesDisponibles > 0 ? "#28a745" : "#e74c3c"}>{placesDisponibles}</Badge></td>
+                      <td style={tdStyle}>
+                        <div style={{ display: "flex", gap: "12px", justifyContent: "center" }}>
+                          <FaEdit style={{ color: "#3498db", cursor: "pointer", fontSize: "16px" }} onClick={() => { setEditingTrajet(t); setShowForm(true); }} title="Modifier" />
+                          <FaTrashAlt style={{ color: "#e74c3c", cursor: "pointer", fontSize: "16px" }} onClick={() => handleDelete(t._id)} title="Supprimer" />
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div style={{ display: "flex", justifyContent: "center", marginTop: "20px", gap: "8px" }}>
+              {Array.from({ length: totalPages }, (_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setCurrentPage(i + 1)}
+                  style={{
+                    padding: "8px 12px",
+                    borderRadius: "6px",
+                    border: i + 1 === currentPage ? "2px solid #2ecc71" : "1px solid #ccc",
+                    backgroundColor: i + 1 === currentPage ? "#2ecc71" : "#fff",
+                    color: i + 1 === currentPage ? "#fff" : "#333",
+                    cursor: "pointer",
+                  }}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-export default AdminDashboard;
+// Composants utilitaires
+const Badge = ({ color, children }) => (
+  <span style={{ padding: "5px 12px", borderRadius: "20px", backgroundColor: color, color: "#fff", fontWeight: "bold", minWidth: "30px", display: "inline-block", textAlign: "center", fontSize: "13px" }}>
+    {children}
+  </span>
+);
+
+const Message = ({ text, type }) => (
+  <div style={{ color: type === "error" ? "red" : "#28a745", marginBottom: "20px", textAlign: "center", fontWeight: "bold" }}>
+    {text}
+  </div>
+);
+
+// Styles
+const cardStyle = { backgroundColor: "#fff", padding: "25px", borderRadius: "12px", boxShadow: "0 6px 20px rgba(0,0,0,0.08)", marginBottom: "40px" };
+const createBtnStyle = { padding: "12px 25px", borderRadius: "8px", border: "none", cursor: "pointer", fontWeight: "bold", backgroundColor: "#FFD700", color: "#2c3e50", fontSize: "14px" };
+const thStyle = { padding: "12px", borderBottom: "1px solid #ddd", textAlign: "left", fontWeight: "600" };
+const tdStyle = { padding: "12px", borderBottom: "1px solid #eee", color: "#333" };
+const tableHeaderStyle = { backgroundColor: "#2c3e50", color: "#fff" };
