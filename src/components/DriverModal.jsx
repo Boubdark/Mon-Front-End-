@@ -7,7 +7,6 @@ export default function DriverModal({ onClose, onCreate, initialData }) {
     phone: "",
     password: "",
   });
-  const [modalError, setModalError] = useState("");
 
   useEffect(() => {
     if (initialData) {
@@ -15,8 +14,10 @@ export default function DriverModal({ onClose, onCreate, initialData }) {
         nom: initialData.nom || "",
         email: initialData.email || "",
         phone: initialData.phone || "",
-        password: "", // on ne pré-remplit pas pour la sécurité
+        password: "",
       });
+    } else {
+      setFormData({ nom: "", email: "", phone: "", password: "" });
     }
   }, [initialData]);
 
@@ -24,69 +25,103 @@ export default function DriverModal({ onClose, onCreate, initialData }) {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = () => {
-    if (!formData.nom || !formData.email || !formData.phone || (!initialData && !formData.password)) {
-      setModalError("⚠️ Tous les champs sont obligatoires !");
-      return;
-    }
-    setModalError("");
+  const handleSubmit = (e) => {
+    e.preventDefault();
     onCreate(formData);
   };
 
   return (
-    <div style={{
-      position: "fixed", top: 0, left: 0, width: "100%", height: "100%",
-      background: "rgba(0,0,0,0.5)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000
-    }}>
-      <div style={{ background: "#fff", padding: "25px", borderRadius: "10px", width: "400px", textAlign: "center" }}>
-        <h3 style={{ marginBottom: "15px" }}>
-          {initialData ? "Modifier le chauffeur" : "Créer un chauffeur"}
-        </h3>
-
-        {modalError && <div style={{ color: "red", marginBottom: "10px" }}>{modalError}</div>}
-
-        <input
-          name="nom"
-          placeholder="Nom"
-          value={formData.nom}
-          onChange={handleChange}
-          style={{ width: "100%", padding: "8px", marginBottom: "10px" }}
-        />
-        <input
-          name="email"
-          placeholder="Email"
-          type="email"
-          value={formData.email}
-          onChange={handleChange}
-          style={{ width: "100%", padding: "8px", marginBottom: "10px" }}
-        />
-        <input
-          name="phone"
-          placeholder="Téléphone"
-          value={formData.phone}
-          onChange={handleChange}
-          style={{ width: "100%", padding: "8px", marginBottom: "10px" }}
-        />
-        {!initialData && (
+    <div style={modalOverlayStyle}>
+      <div style={modalContentStyle}>
+        <h2>{initialData ? "Modifier Chauffeur" : "Ajouter Chauffeur"}</h2>
+        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          <input
+            name="nom"
+            value={formData.nom}
+            onChange={handleChange}
+            placeholder="Nom"
+            required
+            style={inputStyle}
+          />
+          <input
+            name="email"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="Email"
+            required
+            style={inputStyle}
+          />
+          <input
+            name="phone"
+            value={formData.phone}
+            onChange={handleChange}
+            placeholder="Téléphone"
+            style={inputStyle}
+          />
           <input
             name="password"
-            placeholder="Mot de passe"
             type="password"
             value={formData.password}
             onChange={handleChange}
-            style={{ width: "100%", padding: "8px", marginBottom: "15px" }}
+            placeholder="Mot de passe"
+            {...(initialData ? {} : { required: true })}
+            style={inputStyle}
           />
-        )}
-
-        <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <button onClick={handleSubmit} style={{ backgroundColor: "#2ecc71", color: "#fff", padding: "8px 12px", border: "none", borderRadius: "6px" }}>
-            {initialData ? "Mettre à jour" : "Créer"}
-          </button>
-          <button onClick={onClose} style={{ backgroundColor: "#e74c3c", color: "#fff", padding: "8px 12px", border: "none", borderRadius: "6px" }}>
-            Annuler
-          </button>
-        </div>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <button type="submit" style={submitBtnStyle}>{initialData ? "Modifier" : "Créer"}</button>
+            <button type="button" style={cancelBtnStyle} onClick={onClose}>Annuler</button>
+          </div>
+        </form>
       </div>
     </div>
   );
 }
+
+// Styles du modal
+const modalOverlayStyle = {
+  position: "fixed",
+  top: 0, left: 0,
+  width: "100%",
+  height: "100%",
+  backgroundColor: "rgba(0,0,0,0.4)",
+  display: "flex",
+  justifyContent: "center",
+  alignItems: "center",
+  zIndex: 1000
+};
+
+const modalContentStyle = {
+  backgroundColor: "#fff",
+  padding: "25px",
+  borderRadius: "10px",
+  width: "400px",
+  maxWidth: "90%",
+  boxShadow: "0 6px 20px rgba(0,0,0,0.15)"
+};
+
+const inputStyle = {
+  padding: "10px",
+  borderRadius: "6px",
+  border: "1px solid #ccc",
+  fontSize: "14px"
+};
+
+const submitBtnStyle = {
+  padding: "10px 20px",
+  border: "none",
+  borderRadius: "6px",
+  backgroundColor: "#2ecc71",
+  color: "#fff",
+  fontWeight: "bold",
+  cursor: "pointer"
+};
+
+const cancelBtnStyle = {
+  padding: "10px 20px",
+  border: "none",
+  borderRadius: "6px",
+  backgroundColor: "#e74c3c",
+  color: "#fff",
+  fontWeight: "bold",
+  cursor: "pointer"
+};

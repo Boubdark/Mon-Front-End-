@@ -31,7 +31,13 @@ export default function Connexion() {
       const response = await api.post("/auth/login", formData);
       const { token, user } = response.data;
 
+      
+
+      // ✅ Stockage du token et email pour autres composants
       sessionStorage.setItem("token", token);
+      sessionStorage.setItem("userEmail", user.email); 
+      sessionStorage.setItem("userName", user.nom || user.name); // <-- ici on stocke le nom
+      sessionStorage.setItem("userRole", user.role);
 
       switch (user.role) {
         case "passenger":

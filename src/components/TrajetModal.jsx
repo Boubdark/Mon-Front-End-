@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
-export default function TrajetModal({ chauffeurs, onClose, onCreate }) {
+export default function TrajetModal({ chauffeurs, onClose, onCreate, initialData }) {
   const [form, setForm] = useState({
     driver: "",
     origin: "",
@@ -10,6 +10,20 @@ export default function TrajetModal({ chauffeurs, onClose, onCreate }) {
     seatsTotal: "",
   });
   const [error, setError] = useState("");
+
+  // 🔹 Pré-remplir le formulaire si initialData existe (édition)
+  useEffect(() => {
+    if (initialData) {
+      setForm({
+        driver: initialData.driver?._id || "",
+        origin: initialData.origin || "",
+        destination: initialData.destination || "",
+        date: initialData.date ? new Date(initialData.date).toISOString().slice(0, 10) : "",
+        price: initialData.price || "",
+        seatsTotal: initialData.seatsTotal || "",
+      });
+    }
+  }, [initialData]);
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -38,7 +52,9 @@ export default function TrajetModal({ chauffeurs, onClose, onCreate }) {
   return (
     <div style={overlayStyle}>
       <div style={modalStyle}>
-        <h2 style={{ marginBottom: "20px", textAlign: "center" }}>Créer un trajet</h2>
+        <h2 style={{ marginBottom: "20px", textAlign: "center" }}>
+          {initialData ? "Modifier le trajet" : "Créer un trajet"}
+        </h2>
         {error && <div style={{ color: "red", marginBottom: "10px", textAlign: "center" }}>{error}</div>}
 
         <form onSubmit={handleSubmit} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "15px" }}>
@@ -54,7 +70,9 @@ export default function TrajetModal({ chauffeurs, onClose, onCreate }) {
           <input type="number" name="price" placeholder="Prix" value={form.price} onChange={handleChange} style={inputStyle} />
           <input type="number" name="seatsTotal" placeholder="Nombre de places" value={form.seatsTotal} onChange={handleChange} style={inputStyle} />
 
-          <button type="submit" style={submitStyle}>Créer</button>
+          <button type="submit" style={submitStyle}>
+            {initialData ? "Modifier" : "Créer"}
+          </button>
           <button type="button" onClick={onClose} style={cancelStyle}>Annuler</button>
         </form>
       </div>

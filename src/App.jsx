@@ -1,7 +1,8 @@
 import { Routes, Route, Form } from "react-router-dom";
 import React, { useEffect, useState } from "react";
-import Home from "./pages/Home";
 
+//============== IMPORTER LES DIFFERENTES PAGES ============================// 
+import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import About from "./pages/About";
 import Trajet from "./pages/Trajets"
@@ -14,6 +15,8 @@ import User from './pages/Users'
 import MesReservations from './pages/Mes_Reservations'
 import TrajetDriver from './pages/TrajetDriver'
 import TableauBord from './pages/TableauBord'
+import ComplainPage from './pages/ComplainPage'
+import ComplainClient from './pages/ComplainClient'
 
 function App() {
 
@@ -47,6 +50,8 @@ function App() {
       <Route path="/users" element={<User/>} />
       <Route path="/mes-reservations" element={<MesReservations/>} />
       <Route path="/admin-dashboard" element={<TableauBord/>} />
+      <Route path="/admin/complains" element={<ComplainPage/>} />
+      <Route path="/complain" element={<ComplainClient/>} />
       <Route
             path="/admin"
             element={<AdminDashboard trajets={trajets} setTrajets={setTrajets} />}

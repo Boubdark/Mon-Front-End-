@@ -43,7 +43,7 @@ export default function Register() {
       // Tu peux stocker le token si tu veux
       localStorage.setItem("token", response.data.token);
 
-      navigate("/Login"); // Redirection vers le dashboard
+      navigate("/profil"); // Redirection vers le dashboard
     } catch (error) {
       setErrors({
         api: error.response?.data?.message || "Erreur serveur",
